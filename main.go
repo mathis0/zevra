@@ -9,47 +9,47 @@ import (
 
 	"github.com/gdamore/tcell/v2"
 	"github.com/rivo/tview"
-	"sshfs-tui/internal"
+	"zevra/internal"
 )
 
 // parseSshfsCommandString parses a full SSHFS command string like "sshfs user@host:remote local"
 func parseSshfsCommandString(cmdStr string) (user, host, remotePath, localPath string, port int, err error) {
 	// Split the command string into parts
 	parts := strings.Fields(strings.TrimSpace(cmdStr))
-	
+
 	// Skip "sshfs" if present at the beginning
 	startIdx := 0
 	if len(parts) > 0 && parts[0] == "sshfs" {
 		startIdx = 1
 	}
-	
+
 	// Need at least remote and local parts
 	if len(parts) < startIdx+2 {
 		err = fmt.Errorf("insufficient arguments: expected 'sshfs user@host:remote local' or 'user@host:remote local'")
 		return
 	}
-	
+
 	remote := parts[startIdx]
 	localPath = parts[startIdx+1]
 	port = 22 // default port
-	
+
 	// Parse user@host:remote_path format
 	re := regexp.MustCompile(`^([^@]+)@([^:]+):(.*)$`)
 	matches := re.FindStringSubmatch(remote)
-	
+
 	if len(matches) < 4 {
 		err = fmt.Errorf("invalid remote format: expected user@host:path, got %s", remote)
 		return
 	}
-	
+
 	user = matches[1]
 	host = matches[2]
 	remotePath = matches[3]
-	
+
 	if remotePath == "" {
 		remotePath = "/"
 	}
-	
+
 	return
 }
 
@@ -72,7 +72,7 @@ func main() {
 		SetBackgroundColor(tcell.ColorDarkBlue)
 	header.SetBorder(true).
 		SetBorderColor(tcell.ColorLightBlue).
-		SetTitle(" 🔗 SSHFS TUI ").
+		SetTitle(" 🔗 ZEVRA ").
 		SetTitleColor(tcell.ColorYellow).
 		SetTitleAlign(tview.AlignCenter)
 
@@ -93,7 +93,7 @@ func main() {
 	refreshMountList := func() {
 		mountTable.Clear()
 		mounts := mountManager.GetMounts()
-		
+
 		// Set headers with improved styling
 		mountTable.SetCell(0, 0, tview.NewTableCell("📡 Status").
 			SetTextColor(tcell.ColorYellow).
@@ -107,7 +107,7 @@ func main() {
 			SetAlign(tview.AlignLeft).
 			SetSelectable(false).
 			SetExpansion(1))
-		
+
 		if len(mounts) == 0 {
 			mountTable.SetCell(1, 0, tview.NewTableCell("💤").SetAlign(tview.AlignCenter).SetExpansion(0))
 			mountTable.SetCell(1, 1, tview.NewTableCell("📭 No mounts configured - Press 'a' to add or 'c' to add from command").
@@ -123,15 +123,15 @@ func main() {
 					status = "🟢 Active"
 					statusColor = tcell.ColorGreen
 				}
-				
+
 				// Status column with color coding
 				mountTable.SetCell(i+1, 0, tview.NewTableCell(status).
 					SetTextColor(statusColor).
 					SetAlign(tview.AlignCenter).
 					SetExpansion(0))
-				
+
 				// Mount info column with better formatting
-				mountInfo := fmt.Sprintf("📁 %s\n🌐 %s@%s:%s\n📂 %s", 
+				mountInfo := fmt.Sprintf("📁 %s\n🌐 %s@%s:%s\n📂 %s",
 					mount.Name, mount.User, mount.Host, mount.RemotePath, mount.LocalPath)
 				mountTable.SetCell(i+1, 1, tview.NewTableCell(mountInfo).
 					SetTextColor(tcell.ColorLightBlue).
@@ -139,7 +139,7 @@ func main() {
 					SetExpansion(1))
 			}
 		}
-		
+
 		// Set selection to first data row (skip header)
 		if len(mounts) > 0 {
 			mountTable.Select(1, 0)
@@ -174,9 +174,9 @@ func main() {
 		if mountIndex < 0 || mountIndex >= len(mounts) {
 			return
 		}
-		
+
 		existingMount := mounts[mountIndex]
-		
+
 		form := tview.NewForm()
 		form.SetBorder(true).
 			SetBorderColor(tcell.ColorOrange).
@@ -184,7 +184,7 @@ func main() {
 			SetTitleColor(tcell.ColorOrange).
 			SetTitleAlign(tview.AlignCenter).
 			SetBackgroundColor(tcell.ColorDarkSlateBlue)
-		
+
 		var name, host, user, remotePath, localPath, port string
 		name = existingMount.Name
 		host = existingMount.Host
@@ -192,7 +192,7 @@ func main() {
 		remotePath = existingMount.RemotePath
 		localPath = existingMount.LocalPath
 		port = fmt.Sprintf("%d", existingMount.Port)
-		
+
 		// Set input capture for the form to handle Escape key
 		form.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
 			if event.Key() == tcell.KeyEscape {
@@ -201,85 +201,85 @@ func main() {
 			}
 			return event
 		})
-		
+
 		form.AddInputField("📝 Name:", name, 20, nil, func(text string) {
 			name = text
 		}).
-		AddInputField("🌐 Host/IP:", host, 30, nil, func(text string) {
-			host = text
-		}).
-		AddInputField("👤 Username:", user, 20, nil, func(text string) {
-			user = text
-		}).
-		AddInputField("📂 Remote Path:", remotePath, 40, nil, func(text string) {
-			remotePath = text
-		}).
-		AddInputField("💾 Local Path:", localPath, 40, nil, func(text string) {
-			localPath = text
-		}).
-		AddInputField("🔌 Port:", port, 10, func(textToCheck string, lastChar rune) bool {
-			_, err := strconv.Atoi(textToCheck)
-			return err == nil
-		}, func(text string) {
-			port = text
-		}).
-		AddButton("Save", func() {
-			if name == "" || host == "" || user == "" || localPath == "" {
-				statusBar.SetText("Error: All fields except remote path are required")
-				return
-			}
-			
-			portNum := 22
-			if port != "" {
-				if p, err := strconv.Atoi(port); err == nil {
-					portNum = p
+			AddInputField("🌐 Host/IP:", host, 30, nil, func(text string) {
+				host = text
+			}).
+			AddInputField("👤 Username:", user, 20, nil, func(text string) {
+				user = text
+			}).
+			AddInputField("📂 Remote Path:", remotePath, 40, nil, func(text string) {
+				remotePath = text
+			}).
+			AddInputField("💾 Local Path:", localPath, 40, nil, func(text string) {
+				localPath = text
+			}).
+			AddInputField("🔌 Port:", port, 10, func(textToCheck string, lastChar rune) bool {
+				_, err := strconv.Atoi(textToCheck)
+				return err == nil
+			}, func(text string) {
+				port = text
+			}).
+			AddButton("Save", func() {
+				if name == "" || host == "" || user == "" || localPath == "" {
+					statusBar.SetText("Error: All fields except remote path are required")
+					return
 				}
-			}
-			
-			if remotePath == "" {
-				remotePath = "/"
-			}
-			
-			// If mount is currently active, unmount it first
-			if existingMount.Active {
-				if err := mountManager.Unmount(existingMount.Name); err != nil {
-					statusBar.SetText(fmt.Sprintf("Failed to unmount before edit: %v", err))
+
+				portNum := 22
+				if port != "" {
+					if p, err := strconv.Atoi(port); err == nil {
+						portNum = p
+					}
+				}
+
+				if remotePath == "" {
+					remotePath = "/"
+				}
+
+				// If mount is currently active, unmount it first
+				if existingMount.Active {
+					if err := mountManager.Unmount(existingMount.Name); err != nil {
+						statusBar.SetText(fmt.Sprintf("Failed to unmount before edit: %v", err))
+						app.SetRoot(flex, true)
+						return
+					}
+				}
+
+				// Remove old mount
+				if err := mountManager.RemoveMount(existingMount.Name); err != nil {
+					statusBar.SetText(fmt.Sprintf("Failed to remove old mount: %v", err))
 					app.SetRoot(flex, true)
 					return
 				}
-			}
-			
-			// Remove old mount
-			if err := mountManager.RemoveMount(existingMount.Name); err != nil {
-				statusBar.SetText(fmt.Sprintf("Failed to remove old mount: %v", err))
+
+				// Add updated mount
+				mount := internal.Mount{
+					Name:       name,
+					Host:       host,
+					User:       user,
+					RemotePath: remotePath,
+					LocalPath:  localPath,
+					Port:       portNum,
+					Active:     false,
+				}
+
+				mountManager.AddMount(mount)
+				if err := mountManager.SaveToConfig(); err != nil {
+					statusBar.SetText(fmt.Sprintf("Mount updated but save failed: %v", err))
+				} else {
+					statusBar.SetText("Mount updated and saved successfully")
+				}
+				refreshMountList()
 				app.SetRoot(flex, true)
-				return
-			}
-			
-			// Add updated mount
-			mount := internal.Mount{
-				Name:       name,
-				Host:       host,
-				User:       user,
-				RemotePath: remotePath,
-				LocalPath:  localPath,
-				Port:       portNum,
-				Active:     false,
-			}
-			
-			mountManager.AddMount(mount)
-			if err := mountManager.SaveToConfig(); err != nil {
-				statusBar.SetText(fmt.Sprintf("Mount updated but save failed: %v", err))
-			} else {
-				statusBar.SetText("Mount updated and saved successfully")
-			}
-			refreshMountList()
-			app.SetRoot(flex, true)
-		}).
-		AddButton("Cancel", func() {
-			app.SetRoot(flex, true)
-		})
-		
+			}).
+			AddButton("Cancel", func() {
+				app.SetRoot(flex, true)
+			})
+
 		app.SetRoot(form, true)
 	}
 
@@ -292,9 +292,9 @@ func main() {
 			SetTitleColor(tcell.ColorGreen).
 			SetTitleAlign(tview.AlignCenter).
 			SetBackgroundColor(tcell.ColorDarkSlateBlue)
-		
+
 		var name, host, user, remotePath, localPath, port string
-		
+
 		// Set input capture for the form to handle Escape key
 		form.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
 			if event.Key() == tcell.KeyEscape {
@@ -303,68 +303,68 @@ func main() {
 			}
 			return event
 		})
-		
+
 		form.AddInputField("📝 Name:", "", 20, nil, func(text string) {
 			name = text
 		}).
-		AddInputField("🌐 Host/IP:", "", 30, nil, func(text string) {
-			host = text
-		}).
-		AddInputField("👤 Username:", "", 20, nil, func(text string) {
-			user = text
-		}).
-		AddInputField("📂 Remote Path:", "/", 40, nil, func(text string) {
-			remotePath = text
-		}).
-		AddInputField("💾 Local Path:", "", 40, nil, func(text string) {
-			localPath = text
-		}).
-		AddInputField("🔌 Port:", "22", 10, func(textToCheck string, lastChar rune) bool {
-			_, err := strconv.Atoi(textToCheck)
-			return err == nil
-		}, func(text string) {
-			port = text
-		}).
-		AddButton("Add", func() {
-			if name == "" || host == "" || user == "" || localPath == "" {
-				statusBar.SetText("Error: All fields except remote path are required")
-				return
-			}
-			
-			portNum := 22
-			if port != "" {
-				if p, err := strconv.Atoi(port); err == nil {
-					portNum = p
+			AddInputField("🌐 Host/IP:", "", 30, nil, func(text string) {
+				host = text
+			}).
+			AddInputField("👤 Username:", "", 20, nil, func(text string) {
+				user = text
+			}).
+			AddInputField("📂 Remote Path:", "/", 40, nil, func(text string) {
+				remotePath = text
+			}).
+			AddInputField("💾 Local Path:", "", 40, nil, func(text string) {
+				localPath = text
+			}).
+			AddInputField("🔌 Port:", "22", 10, func(textToCheck string, lastChar rune) bool {
+				_, err := strconv.Atoi(textToCheck)
+				return err == nil
+			}, func(text string) {
+				port = text
+			}).
+			AddButton("Add", func() {
+				if name == "" || host == "" || user == "" || localPath == "" {
+					statusBar.SetText("Error: All fields except remote path are required")
+					return
 				}
-			}
-			
-			if remotePath == "" {
-				remotePath = "/"
-			}
-			
-			mount := internal.Mount{
-				Name:       name,
-				Host:       host,
-				User:       user,
-				RemotePath: remotePath,
-				LocalPath:  localPath,
-				Port:       portNum,
-				Active:     false,
-			}
-			
-			mountManager.AddMount(mount)
-			if err := mountManager.SaveToConfig(); err != nil {
-				statusBar.SetText(fmt.Sprintf("Mount added but save failed: %v", err))
-			} else {
-				statusBar.SetText("Mount added and saved successfully")
-			}
-			refreshMountList()
-			app.SetRoot(flex, true)
-		}).
-		AddButton("Cancel", func() {
-			app.SetRoot(flex, true)
-		})
-		
+
+				portNum := 22
+				if port != "" {
+					if p, err := strconv.Atoi(port); err == nil {
+						portNum = p
+					}
+				}
+
+				if remotePath == "" {
+					remotePath = "/"
+				}
+
+				mount := internal.Mount{
+					Name:       name,
+					Host:       host,
+					User:       user,
+					RemotePath: remotePath,
+					LocalPath:  localPath,
+					Port:       portNum,
+					Active:     false,
+				}
+
+				mountManager.AddMount(mount)
+				if err := mountManager.SaveToConfig(); err != nil {
+					statusBar.SetText(fmt.Sprintf("Mount added but save failed: %v", err))
+				} else {
+					statusBar.SetText("Mount added and saved successfully")
+				}
+				refreshMountList()
+				app.SetRoot(flex, true)
+			}).
+			AddButton("Cancel", func() {
+				app.SetRoot(flex, true)
+			})
+
 		app.SetRoot(form, true)
 	}
 
@@ -377,9 +377,9 @@ func main() {
 			SetTitleColor(tcell.ColorLightCyan).
 			SetTitleAlign(tview.AlignCenter).
 			SetBackgroundColor(tcell.ColorDarkSlateBlue)
-		
+
 		var commandStr, nameStr string
-		
+
 		// Set input capture for the form to handle Escape key
 		form.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
 			if event.Key() == tcell.KeyEscape {
@@ -388,57 +388,57 @@ func main() {
 			}
 			return event
 		})
-		
+
 		form.AddInputField("💻 SSHFS Command:", "sshfs user@host:/remote/path /local/path", 60, nil, func(text string) {
 			commandStr = text
 		}).
-		AddInputField("📝 Mount Name (optional):", "", 20, nil, func(text string) {
-			nameStr = text
-		}).
-		AddButton("Parse & Add", func() {
-			if commandStr == "" {
-				statusBar.SetText("Error: SSHFS command is required")
-				return
-			}
-			
-			user, host, remotePath, localPath, port, err := parseSshfsCommandString(commandStr)
-			if err != nil {
-				statusBar.SetText(fmt.Sprintf("Error parsing command: %v", err))
-				return
-			}
-			
-			// Generate name if not provided
-			name := nameStr
-			if name == "" {
-				name = fmt.Sprintf("%s-%s", host, strings.ReplaceAll(remotePath, "/", "-"))
-				if name == host+"-" {
-					name = host + "-root"
+			AddInputField("📝 Mount Name (optional):", "", 20, nil, func(text string) {
+				nameStr = text
+			}).
+			AddButton("Parse & Add", func() {
+				if commandStr == "" {
+					statusBar.SetText("Error: SSHFS command is required")
+					return
 				}
-			}
-			
-			mount := internal.Mount{
-				Name:       name,
-				Host:       host,
-				User:       user,
-				RemotePath: remotePath,
-				LocalPath:  localPath,
-				Port:       port,
-				Active:     false,
-			}
-			
-			mountManager.AddMount(mount)
-			if err := mountManager.SaveToConfig(); err != nil {
-				statusBar.SetText(fmt.Sprintf("Mount added but save failed: %v", err))
-			} else {
-				statusBar.SetText("Mount added and saved successfully")
-			}
-			refreshMountList()
-			app.SetRoot(flex, true)
-		}).
-		AddButton("Cancel", func() {
-			app.SetRoot(flex, true)
-		})
-		
+
+				user, host, remotePath, localPath, port, err := parseSshfsCommandString(commandStr)
+				if err != nil {
+					statusBar.SetText(fmt.Sprintf("Error parsing command: %v", err))
+					return
+				}
+
+				// Generate name if not provided
+				name := nameStr
+				if name == "" {
+					name = fmt.Sprintf("%s-%s", host, strings.ReplaceAll(remotePath, "/", "-"))
+					if name == host+"-" {
+						name = host + "-root"
+					}
+				}
+
+				mount := internal.Mount{
+					Name:       name,
+					Host:       host,
+					User:       user,
+					RemotePath: remotePath,
+					LocalPath:  localPath,
+					Port:       port,
+					Active:     false,
+				}
+
+				mountManager.AddMount(mount)
+				if err := mountManager.SaveToConfig(); err != nil {
+					statusBar.SetText(fmt.Sprintf("Mount added but save failed: %v", err))
+				} else {
+					statusBar.SetText("Mount added and saved successfully")
+				}
+				refreshMountList()
+				app.SetRoot(flex, true)
+			}).
+			AddButton("Cancel", func() {
+				app.SetRoot(flex, true)
+			})
+
 		app.SetRoot(form, true)
 	}
 
@@ -466,7 +466,7 @@ func main() {
 				}
 				app.SetRoot(flex, true)
 			})
-		
+
 		modal.SetInputCapture(func(event *tcell.EventKey) *tcell.EventKey {
 			if event.Key() == tcell.KeyEscape {
 				app.SetRoot(flex, true)
@@ -474,7 +474,7 @@ func main() {
 			}
 			return event
 		})
-		
+
 		app.SetRoot(modal, false)
 	}
 
@@ -577,3 +577,4 @@ func main() {
 		log.Fatalf("Error running application: %v", err)
 	}
 }
+

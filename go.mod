@@ -1,4 +1,4 @@
-module sshfs-tui
+module zevra
 
 go 1.24.6
 
